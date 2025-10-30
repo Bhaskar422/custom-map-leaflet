@@ -35,6 +35,7 @@ export default function AddressPopup({
   const [address, setAddress] = useState<string>("");
   const [showError, setShowError] = useState(false);
   const [isLoadingAddress, setIsLoadingAddress] = useState(false);
+  const [mapKey, setMapKey] = useState(0);
 
   // Reset state when popup opens/closes
   useEffect(() => {
@@ -42,6 +43,9 @@ export default function AddressPopup({
       setSelectedLocation(null);
       setAddress("");
       setShowError(false);
+    } else {
+      // Force remount of map when popup opens to prevent double initialization
+      setMapKey(Date.now());
     }
   }, [isOpen]);
 
@@ -115,6 +119,7 @@ export default function AddressPopup({
           {/* Map container */}
           <div className="w-full h-[500px] rounded-lg overflow-hidden border border-gray-200 mb-4">
             <MapPicker
+              key={mapKey}
               polygonCoords={polygonCoords}
               selectedLocation={selectedLocation}
               onLocationSelect={handleLocationSelect}

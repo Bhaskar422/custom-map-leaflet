@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   MapContainer,
   TileLayer,
   Polygon,
   Marker,
   useMapEvents,
+  useMap,
   Popup,
 } from "react-leaflet";
 import L from "leaflet";
@@ -31,6 +32,15 @@ interface MapPickerProps {
   selectedLocation: Coordinates | null;
   onLocationSelect: (coords: Coordinates) => void;
   onInvalidLocation?: () => void;
+}
+
+// Component to capture map instance for cleanup
+function MapInstanceCapture({ mapRef }: { mapRef: React.MutableRefObject<any> }) {
+  const map = useMap();
+  useEffect(() => {
+    mapRef.current = map;
+  }, [map, mapRef]);
+  return null;
 }
 
 // Component to handle map clicks
@@ -71,10 +81,26 @@ export default function MapPicker({
 }: MapPickerProps) {
   const [mounted, setMounted] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const mapInstanceRef = useRef<any>(null);
+  const mapIdRef = useRef(`map-${Math.random().toString(36).substr(2, 9)}`);
 
   // Only render map on client side
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Cleanup function to properly remove the Leaflet map instance
+  useEffect(() => {
+    return () => {
+      if (mapInstanceRef.current) {
+        try {
+          mapInstanceRef.current.remove();
+          mapInstanceRef.current = null;
+        } catch (e) {
+          // Ignore errors during cleanup
+        }
+      }
+    };
   }, []);
 
   if (!mounted) {
@@ -118,6 +144,7 @@ export default function MapPicker({
         </div>
       )}
       <MapContainer
+        key={mapIdRef.current}
         center={[center.lat, center.lng]}
         zoom={17}
         minZoom={16}
@@ -130,6 +157,9 @@ export default function MapPicker({
           setMapReady(true);
         }}
       >
+        {/* Capture map instance for cleanup */}
+        <MapInstanceCapture mapRef={mapInstanceRef} />
+
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
         {/* Mask overlay: dims everything outside the allowed area */}
